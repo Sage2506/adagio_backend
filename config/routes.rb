@@ -22,6 +22,7 @@ Rails.application.routes.draw do
         put "associate", on: :member
       end
       resources :lessons
+      resources :movements, only: [ :index ]
       resources :orders
       resources :payments
       resources :plan_disciplines
