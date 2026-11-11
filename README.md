@@ -135,6 +135,16 @@ Several resources support:
 - `Pagy` pagination (response includes `links` and `pages`)
 - `Ransack` filters using `q[...]` query params
 
+`GET /api/v1/movements` combines payments, additional incomes, and expenses.
+It sorts by transaction date descending (using the creation date when the
+transaction date is missing), then creation time and type/id to break ties.
+It returns the usual paginated `data`, `links`, `pages`, and `total` fields.
+Use `?export=excel` to download all movements in the same order; expense
+amounts are negative in the spreadsheet and income amounts are positive.
+The response includes available `categories`. Use `?category=mensualidad` for
+movements with no category, or `?category=<category>` for a named category.
+The category filter also applies to Excel exports.
+
 ### CORS
 
 CORS is configured in `config/initializers/cors.rb`.
