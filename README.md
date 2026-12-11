@@ -26,7 +26,7 @@ Cognito.
 - Ruby 3.4.2 (see `.ruby-version`)
 - Bundler
 - PostgreSQL running locally, with permission to create databases
-- The Rails credentials master key
+- The appropriate Rails credentials encryption key
 - AWS Cognito credentials for login and protected API requests
 
 ### Setup and start
@@ -38,10 +38,9 @@ Cognito.
    bundle install
    ```
 
-3. Make Rails credentials available. Obtain the project's master key through
-   the team's approved secret-sharing channel, then either place it in
-   `config/master.key` or export it as `RAILS_MASTER_KEY`. Do not commit or
-   share the key in source control.
+3. Make the appropriate Rails credentials key available. See
+   [Rails credentials setup](#rails-credentials-setup) for transferring the
+   existing development or production key to another computer or server.
 4. Check that the encrypted Rails credentials include these AWS settings:
 
    ```yaml
@@ -54,8 +53,8 @@ Cognito.
      cognito_user_pool_id: YOUR_COGNITO_USER_POOL_ID
    ```
 
-   To edit credentials locally, run `bin/rails credentials:edit`; the master
-   key is required. Never commit plaintext credentials.
+   To edit credentials locally, run `bin/rails credentials:edit` with your
+   editor configured as described below. Never commit plaintext credentials.
 5. Create or update the development database:
 
    ```bash
@@ -82,6 +81,60 @@ Cognito.
 
    A successful health check returns HTTP 200. A valid Cognito user and working
    AWS credentials are needed to test login and protected endpoints.
+
+### Rails credentials setup
+
+The encrypted `config/credentials.yml.enc` is tracked in Git, but its keys are
+not. On an existing working installation, keys may be stored in
+`config/credentials/development.key` and `config/credentials/production.key`
+instead of `config/master.key`. Obtain the key for the target environment
+through an approved secret-sharing channel; do not generate a new key to
+decrypt existing credentials.
+
+To transfer a key directly over SSH, run this from the backend directory on
+the trusted source computer, replacing `user@server` and the remote project
+path as needed:
+
+```bash
+ssh user@server 'cd ~/programming/adagio_backend && mkdir -p config/credentials && umask 077 && set -C && cat > config/credentials/production.key' \
+  < config/credentials/production.key
+```
+
+For development, substitute `development.key` in both paths. Transfer only
+the keys needed on the destination. The command creates a private key file and
+refuses to overwrite an existing one. Never commit keys or plaintext
+credentials, paste them into chat, or put their values in shell commands.
+
+Rails uses `RAILS_MASTER_KEY` when set; otherwise, it uses
+`config/credentials/<environment>.key` if present, falling back to
+`config/master.key`. The key must match the encrypted credentials file selected
+for that environment. Rails uses `config/credentials/<environment>.yml.enc`
+if present, otherwise `config/credentials.yml.enc`.
+
+To edit the existing credentials in development or production:
+
+```bash
+RAILS_ENV=development EDITOR=nano bin/rails credentials:edit
+RAILS_ENV=production EDITOR=nano bin/rails credentials:edit
+```
+
+Run only the command for the desired environment. On macOS, you can use
+`VISUAL="code --wait"` instead of `EDITOR=nano`. Avoid adding `--environment`
+when you intend to edit the existing shared `config/credentials.yml.enc`;
+that option targets an environment-specific credentials file.
+
+If Rails reports that it cannot decrypt the file, check that the source and
+destination have the same encrypted file and the matching key. Also check
+whether `RAILS_MASTER_KEY` is set and overrides the key file:
+
+```bash
+[ -n "$RAILS_MASTER_KEY" ] && echo "RAILS_MASTER_KEY is set"
+```
+
+Do not print the key. If the variable is incorrect and the correct key file is
+present, unset it for the current shell before retrying. Ensure the running
+application's production environment also has the correct key; changing the
+current shell does not change the service's environment.
 
 ### Common development commands
 
