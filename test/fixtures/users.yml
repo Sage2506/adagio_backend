@@ -4,7 +4,7 @@ one:
   name: MyString
   last_name: MyString
   phone_number: MyString
-  email: MyString
+  email: test@example.com
   address: MyText
   role: 1
   password_digest: MyString
@@ -13,7 +13,28 @@ two:
   name: MyString
   last_name: MyString
   phone_number: MyString
-  email: MyString
+  email: other@example.com
   address: MyText
   role: 1
+  password_digest: MyString
+
+regular:
+  name: Regular
+  last_name: User
+  email: regular@example.com
+  role: 0
+  password_digest: MyString
+
+super_admin:
+  name: Super
+  last_name: Admin
+  email: super@example.com
+  role: 2
+  password_digest: MyString
+
+tester:
+  name: Test
+  last_name: User
+  email: tester@example.com
+  role: 0
   password_digest: MyString

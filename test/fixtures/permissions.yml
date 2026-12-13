@@ -1,0 +1,29 @@
+manage_users:
+  key: manage_other_users_permissions
+  name: Manage user permissions
+  category: users
+  is_active: true
+
+create:
+  key: create_permission
+  name: Create permission
+  category: users
+  is_active: true
+
+deactivate:
+  key: deactivate_permission
+  name: Deactivate permission
+  category: users
+  is_active: true
+
+order:
+  key: create_order
+  name: Create order
+  category: orders
+  is_active: true
+
+inactive:
+  key: inactive_action
+  name: Inactive action
+  category: finance
+  is_active: false

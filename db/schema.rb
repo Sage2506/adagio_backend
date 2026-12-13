@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_22_162000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -168,6 +168,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_22_162000) do
     t.check_constraint "quantity > 0::numeric", name: "payments_quantity_positive"
   end
 
+  create_table "permissions", force: :cascade do |t|
+    t.string "category", null: false
+    t.datetime "created_at", null: false
+    t.boolean "is_active", default: true, null: false
+    t.string "key", null: false
+    t.string "name", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_permissions_on_key", unique: true
+  end
+
   create_table "plan_disciplines", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "discipline_id", null: false
@@ -231,6 +241,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_22_162000) do
     t.index ["user_id"], name: "index_user_disciplines_on_user_id"
   end
 
+  create_table "user_permissions", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.boolean "granted", default: false, null: false
+    t.bigint "permission_id", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["permission_id"], name: "index_user_permissions_on_permission_id"
+    t.index ["user_id", "permission_id"], name: "index_user_permissions_on_user_id_and_permission_id", unique: true
+    t.index ["user_id"], name: "index_user_permissions_on_user_id"
+  end
+
   create_table "users", force: :cascade do |t|
     t.text "address"
     t.datetime "created_at", null: false
@@ -266,4 +287,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_22_162000) do
   add_foreign_key "subscriptions", "plans"
   add_foreign_key "user_disciplines", "disciplines"
   add_foreign_key "user_disciplines", "users"
+  add_foreign_key "user_permissions", "permissions"
+  add_foreign_key "user_permissions", "users"
 end
