@@ -5,6 +5,8 @@ class User < ApplicationRecord
   has_many :payments
   has_many :user_disciplines
   has_many :disciplines, through: :user_disciplines
+  has_many :user_permissions
+  has_many :permissions, through: :user_permissions
 
   has_secure_password
 
@@ -13,5 +15,10 @@ class User < ApplicationRecord
 
   validates :password, presence: true
 
-  enum :role, { unasigned: 0, admin: 1, receptionis: 2, teacher: 3 }
+  # Roles only determine whose permissions a user may manage.
+  enum :role, { user: 0, admin: 1, super_admin: 2 }
+
+  def permission_keys
+    permissions.where(is_active: true, user_permissions: { granted: true }).pluck(:key)
+  end
 end

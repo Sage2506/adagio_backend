@@ -48,7 +48,14 @@ class Api::V1::AuthController < ApplicationController
 
   # GET /auth/me
   def me
-    render json: { email: @current_user_email }
+    granted_keys = @current_user.permission_keys
+    render json: {
+      email: @current_user.email,
+      role: @current_user.role,
+      permissions: Permission.where(is_active: true).order(:category, :key).map do |permission|
+        { key: permission.key, category: permission.category, granted: granted_keys.include?(permission.key) }
+      end
+    }
   end
 
   private

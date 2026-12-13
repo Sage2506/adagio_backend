@@ -1,5 +1,6 @@
 class Api::V1::UsersController < ApplicationController
-  skip_before_action :authenticate_request!, only: %i[ create update destroy]
+  # Security fix: clients must authenticate user mutations.
+  before_action :authenticate_request!
   before_action :set_user, only: [ :show, :destroy ]
 
   # GET /users

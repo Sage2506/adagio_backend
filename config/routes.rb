@@ -40,6 +40,12 @@ Rails.application.routes.draw do
         end
       end
       resources :user_disciplines
+      get "permissions/users", to: "users_permissions#index"
+      resources :permissions, only: [ :index, :create ], param: :key do
+        delete "", action: :destroy, on: :member
+      end
+      get "users/:user_id/permissions", to: "users_permissions#show"
+      put "users/:user_id/permissions", to: "users_permissions#update"
       resources :users
       # post "/auth/login", to: "authentication#login"
       # config/routes.rb

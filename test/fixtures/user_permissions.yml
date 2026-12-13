@@ -1,0 +1,24 @@
+admin_manage:
+  user: one
+  permission: manage_users
+  granted: true
+
+super_manage:
+  user: super_admin
+  permission: manage_users
+  granted: true
+
+super_create:
+  user: super_admin
+  permission: create
+  granted: true
+
+super_deactivate:
+  user: super_admin
+  permission: deactivate
+  granted: true
+
+regular_inactive:
+  user: regular
+  permission: inactive
+  granted: true

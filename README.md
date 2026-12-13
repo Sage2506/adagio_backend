@@ -82,6 +82,53 @@ Cognito.
    A successful health check returns HTTP 200. A valid Cognito user and working
    AWS credentials are needed to test login and protected endpoints.
 
+   ### Permissions rollout
+
+   The permissions migration converts legacy receptionist (2) and teacher (3)
+   roles to user (0), creates a starter catalog, and grants its active entries to
+   existing admins (1). The role conversion is irreversible. Review the affected
+   accounts and back up the database before deploying. Super-admins do not receive
+   automatic grants, and permissions created later must be granted manually.
+
+   After migration, an operator must bootstrap an existing Cognito-linked user as
+   the first super-admin and grant its management actions. In a Rails console for
+   the intended environment, replace the example email and run. This also creates
+   the three management entries if a new database was loaded from `schema.rb`
+   rather than migrated; schema loads do not include migration data:
+
+   ```ruby
+   User.transaction do
+     user = User.find_by!(email: "admin@example.com")
+     user.update_column(:role, User.roles.fetch("super_admin"))
+     {
+       "manage_other_users_permissions" => "Manage user permissions",
+       "create_permission" => "Create permission",
+       "deactivate_permission" => "Deactivate permission"
+     }.each do |key, name|
+       permission = Permission.find_or_create_by!(key: key) do |record|
+         record.name = name
+         record.category = "users"
+       end
+       raise "#{key} is inactive" unless permission.is_active?
+       UserPermission.find_or_initialize_by(user: user, permission: permission).update!(granted: true)
+     end
+   end
+   ```
+
+   On a schema-loaded database, add any other starter actions through the UI.
+
+   Keep another authorized super-admin or an operational recovery procedure
+   available: a super-admin can revoke their own management permissions. User
+   create, update, and delete endpoints now require authentication, which may
+   break existing unauthenticated clients. Local users must exist with emails
+   matching their Cognito identities.
+
+   The starter action keys do not automatically protect existing business
+   endpoints. To enforce a new action, create its permission in the UI, add
+   `authorize_permission! "key", only: :action` to a controller inheriting
+   `Api::V1::ApiController` (or including `Authorizable`), and use
+   `usePermission("key")` in the frontend.
+
 ### Rails credentials setup
 
 The encrypted `config/credentials.yml.enc` is tracked in Git, but its keys are
