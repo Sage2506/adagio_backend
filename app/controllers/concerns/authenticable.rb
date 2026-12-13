@@ -16,7 +16,7 @@ module Authenticable
 
       @current_user_email = @current_user.email
     rescue JWT::DecodeError => e
-      return render json: { error: "Invalid token: #{e.message}" }, status: :unauthorized
+      render json: { error: "Invalid token: #{e.message}" }, status: :unauthorized
     end
   end
 end
