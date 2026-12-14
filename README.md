@@ -228,6 +228,23 @@ If any item fails, use the troubleshooting section below.
 
 Token verification uses Cognito JWKS via the `CognitoAuth` service.
 
+Administrators with `manage_other_users_permissions` can create accounts,
+reset passwords, and reconcile Cognito users missing local records. New
+accounts have no permissions. Cognito sends the temporary password in its
+invitation email; its invitation template must include the password placeholder.
+The user must change that password on first login. `AdminResetUserPassword`
+requires self-service account recovery enabled in the user pool; it emails a
+reset code that the user enters through the login page's forgot-password flow.
+Recovery also requires a verified recovery destination and user-pool settings
+that select email if codes must be sent by email. This application does not
+verify or mark user contact attributes as verified.
+If rollback after a failed local insert fails, check the Cognito orphans list.
+
+Public password endpoints are `POST /api/v1/auth/complete_new_password`,
+`POST /api/v1/auth/forgot_password`, and `POST /api/v1/auth/confirm_forgot_password`.
+User management adds `GET /api/v1/users/paginated`, `POST /api/v1/users/:id/reset_password`,
+`GET /api/v1/users/cognito_orphans`, and `POST /api/v1/users/reconcile`.
+
 ### Pagination and filtering
 
 Several resources support:
