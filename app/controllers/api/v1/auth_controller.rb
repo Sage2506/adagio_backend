@@ -1,5 +1,5 @@
 class Api::V1::AuthController < ApplicationController
-  skip_before_action :authenticate_request!, only: [ :login, :logout, :refresh ]
+  skip_before_action :authenticate_request!, only: [ :login, :logout, :refresh, :complete_new_password, :forgot_password, :confirm_forgot_password ]
 
   # POST /auth/login
   def login
@@ -9,7 +9,9 @@ class Api::V1::AuthController < ApplicationController
 
     auth_response = CognitoAuth.authenticate(email, password)
 
-    if auth_response[:success]
+    if auth_response[:challenge] == "NEW_PASSWORD_REQUIRED"
+      render json: { challenge: "NEW_PASSWORD_REQUIRED", session: auth_response[:session] }, status: :ok
+    elsif auth_response[:success]
       set_jwt_cookie(auth_response[:tokens][:id_token])
       set_refresh_token_cookie(auth_response[:tokens][:refresh_token], remember_me: remember_me)
       render json: { success: true }
@@ -18,6 +20,47 @@ class Api::V1::AuthController < ApplicationController
                       auth_response.message :
                       auth_response[:error]
       render json: { error: error_message, code: auth_response[:code] }, status: :unauthorized
+    end
+  end
+
+  def complete_new_password
+    unless [ params[:email], params[:session], params[:new_password] ].all? { |value| value.is_a?(String) && value.present? }
+      return render json: { error: "Email, session and new password are required" }, status: :unprocessable_entity
+    end
+    result = CognitoAuth.admin_respond_to_auth_challenge(email: params[:email], session: params[:session], new_password: params[:new_password])
+    if result[:success]
+      set_jwt_cookie(result[:tokens][:id_token])
+      set_refresh_token_cookie(result[:tokens][:refresh_token])
+      render json: { success: true }
+    elsif result[:code] == "NotAuthorizedException" ||
+        (result[:code] == "InvalidParameterException" && result[:error].to_s.match?(/session/i))
+      render json: { error: "challenge_expired" }, status: :unauthorized
+    else
+      render json: { error: result[:error], code: result[:code] }, status: :unprocessable_entity
+    end
+  end
+
+  def forgot_password
+    unless params[:email].is_a?(String) && params[:email].present?
+      Rails.logger.warn("Cognito forgot_password received invalid email")
+      return render json: { success: true }
+    end
+    result = CognitoAuth.forgot_password(email: params[:email])
+    Rails.logger.warn("Cognito forgot_password failed: #{result[:code]}") unless result[:success]
+    render json: { success: true }
+  end
+
+  def confirm_forgot_password
+    unless [ params[:email], params[:code], params[:new_password] ].all? { |value| value.is_a?(String) && value.present? }
+      return render json: { error: "Email, code and new password are required" }, status: :unprocessable_entity
+    end
+    result = CognitoAuth.confirm_forgot_password(email: params[:email], code: params[:code], new_password: params[:new_password])
+    if result[:success]
+      render json: { success: true }
+    elsif %w[CodeMismatchException ExpiredCodeException].include?(result[:code])
+      render json: { error: "invalid_code" }, status: :unprocessable_entity
+    else
+      render json: { error: result[:error], code: result[:code] }, status: :unprocessable_entity
     end
   end
 

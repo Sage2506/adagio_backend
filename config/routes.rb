@@ -46,10 +46,20 @@ Rails.application.routes.draw do
       end
       get "users/:user_id/permissions", to: "users_permissions#show"
       put "users/:user_id/permissions", to: "users_permissions#update"
-      resources :users
+      resources :users do
+        post :reset_password, on: :member
+        collection do
+          get :paginated
+          get :cognito_orphans
+          post :reconcile
+        end
+      end
       # post "/auth/login", to: "authentication#login"
       # config/routes.rb
       post "auth/login", to: "auth#login"
+      post "auth/complete_new_password", to: "auth#complete_new_password"
+      post "auth/forgot_password", to: "auth#forgot_password"
+      post "auth/confirm_forgot_password", to: "auth#confirm_forgot_password"
       post "auth/refresh", to: "auth#refresh"
       post "auth/logout", to: "auth#logout"
       get "auth/me", to: "auth#me"
